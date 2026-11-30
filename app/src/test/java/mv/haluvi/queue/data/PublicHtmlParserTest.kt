@@ -41,6 +41,9 @@ class PublicHtmlParserTest {
         val repository = PublicServiceRepository()
         assertTrue(repository.isAllowedHost("www.adkhospital.mv"))
         assertTrue(repository.isAllowedHost("portal.krh.gov.mv"))
+        assertTrue(repository.isAllowedHost("www.mira.gov.mv"))
+        assertTrue(repository.isAllowedHost("www.bankofmaldives.com.mv"))
+        assertTrue(repository.isAllowedHost("www.treetophospital.com"))
         assertFalse(repository.isAllowedHost("adkhospital.mv.attacker.example"))
         assertFalse(repository.isAllowedHost("example.org"))
     }

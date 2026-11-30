@@ -47,7 +47,8 @@ class PublicServiceRepository {
         private val ALLOWED_HOSTS = setOf(
             "adkhospital.mv", "hmh.gov.mv", "aaah.gov.mv", "krh.gov.mv", "caretrust.mv",
             "urh.gov.mv", "nah.gov.mv", "asmh.gov.mv", "immigration.gov.mv", "igmh.gov.mv",
-            "health.gov.mv", "hems.health.gov.mv"
+            "health.gov.mv", "hems.health.gov.mv", "mira.gov.mv", "bankofmaldives.com.mv",
+            "treetophospital.com"
         )
     }
 }
