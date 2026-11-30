@@ -1,6 +1,8 @@
 package mv.haluvi.queue.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -42,6 +44,19 @@ class LiveQueueTrackingTest {
     @Test fun tokenNormalizationUsesAsciiLettersAndDigitsOnly() {
         assertEquals("A044", "a-044".normalizeAaahToken())
         assertEquals("", " ١٢٣".normalizeAaahToken())
+    }
+
+    @Test fun providerAdaptersDeclareOnlyVerifiedOperations() {
+        val adapters = ProviderAdapterRegistry(LiveProviderRepository())
+        val adk = adapters.get("adk")!!.descriptor
+        val aaah = adapters.get("aaah")!!.descriptor
+        assertTrue(ProviderFeature.DUTY_ROSTER in adk.features)
+        assertFalse(adk.supportsAppointmentBooking)
+        assertFalse(adk.supportsTokenIssuance)
+        assertFalse(adk.supportsCheckIn)
+        assertTrue(ProviderFeature.TRACK_EXISTING_TOKEN in aaah.features)
+        assertEquals(15 * 60_000L, aaah.backgroundRefreshMinimumMillis)
+        assertFalse(aaah.supportsTokenIssuance)
     }
 
     private fun snapshot() = AaahQueueSnapshot(

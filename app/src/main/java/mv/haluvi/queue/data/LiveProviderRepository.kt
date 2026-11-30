@@ -207,8 +207,8 @@ data class ServiceQueueItem(val service: String, val currentToken: String?)
 data class AdkQueueSnapshot(
     val consultations: List<AdkQueueItem>,
     val services: List<ServiceQueueItem>,
-    val fetchedAtMillis: Long
-)
+    override val fetchedAtMillis: Long
+) : ProviderQueueSnapshot
 
 data class AaahQueueRoom(
     val id: String,
@@ -227,9 +227,9 @@ data class AaahQueueRoom(
 data class AaahQueueSnapshot(
     val rooms: List<AaahQueueRoom>,
     val updatedAtMillis: Long,
-    val fetchedAtMillis: Long,
+    override val fetchedAtMillis: Long,
     val isLive: Boolean
-)
+) : ProviderQueueSnapshot
 
 data class AaahTokenProgress(
     val token: String,

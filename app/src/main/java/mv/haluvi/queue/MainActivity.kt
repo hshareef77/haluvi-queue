@@ -34,6 +34,7 @@ import mv.haluvi.queue.data.AaahTokenProgress
 import mv.haluvi.queue.data.TokenProgressStatus
 import mv.haluvi.queue.data.normalizeAaahToken
 import mv.haluvi.queue.data.track
+import mv.haluvi.queue.data.ProviderAdapterRegistry
 import mv.haluvi.queue.worker.QueueAlertWorker
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -45,6 +46,7 @@ class MainActivity : Activity() {
     private val updater by lazy { mv.haluvi.updates.HaluviUpdater(this) }
     private val repository = PublicServiceRepository()
     private val liveRepository = LiveProviderRepository()
+    private val providerAdapters by lazy { ProviderAdapterRegistry(liveRepository) }
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val preferences by lazy { getSharedPreferences("haluvi_queue", MODE_PRIVATE) }
@@ -349,7 +351,8 @@ class MainActivity : Activity() {
         show(Screen.AdkDuty(provider, date, loading = true, query = query))
         executor.execute {
             try {
-                val roster = liveRepository.fetchAdkDuty(date)
+                val roster = providerAdapters.get("adk")?.fetchDutyRoster(date)
+                    ?: error("The ADK duty schedule is not available through this adapter.")
                 runOnUiThread {
                     if (currentScreen is Screen.AdkDuty && (currentScreen as Screen.AdkDuty).date == date) {
                         show(Screen.AdkDuty(provider, date, roster = roster, query = query))
@@ -855,7 +858,8 @@ class MainActivity : Activity() {
         adkRequestActive = true
         executor.execute {
             try {
-                val result = liveRepository.fetchAdkQueues()
+                val result = providerAdapters.get("adk")?.fetchQueueSnapshot() as? AdkQueueSnapshot
+                    ?: error("The ADK queue adapter returned an unsupported response.")
                 runOnUiThread {
                     adkRequestActive = false
                     val old = currentScreen
@@ -886,7 +890,9 @@ class MainActivity : Activity() {
         aaahRequestActive = true
         executor.execute {
             try {
-                val result = liveRepository.fetchAaahQueue()
+                val adapter = providerAdapters.get("aaah") ?: error("The hospital queue adapter is unavailable.")
+                val result = adapter.fetchQueueSnapshot() as? AaahQueueSnapshot
+                    ?: error("The hospital queue adapter returned an unsupported response.")
                 runOnUiThread {
                     aaahRequestActive = false
                     val old = currentScreen
@@ -900,8 +906,10 @@ class MainActivity : Activity() {
                             if (container != null && checked != null) renderAaahQueueRows(container, result, checked)
                         }
                         is Screen.TokenTrack -> if (old.provider.id == provider.id && old.token != null) {
-                            val progress = result.track(old.token)
-                            currentScreen = old.copy(snapshot = result, progress = progress, error = null, loading = false)
+                            val progress = adapter.trackExistingToken(result, old.token)
+                            currentScreen = if (progress == null) old.copy(
+                                snapshot = result, error = "This queue feed cannot track a personal token.", loading = false
+                            ) else old.copy(snapshot = result, progress = progress, error = null, loading = false)
                             updateTokenTrackerScreen(currentScreen as Screen.TokenTrack)
                             tokenRefreshButton?.text = "Refresh Now"
                             tokenRefreshButton?.isEnabled = true

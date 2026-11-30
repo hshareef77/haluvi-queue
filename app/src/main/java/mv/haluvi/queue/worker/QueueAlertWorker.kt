@@ -22,8 +22,9 @@ import androidx.work.WorkerParameters
 import mv.haluvi.queue.MainActivity
 import mv.haluvi.queue.R
 import mv.haluvi.queue.data.LiveProviderRepository
+import mv.haluvi.queue.data.ProviderAdapterRegistry
+import mv.haluvi.queue.data.AaahQueueSnapshot
 import mv.haluvi.queue.data.TokenProgressStatus
-import mv.haluvi.queue.data.track
 import java.util.concurrent.TimeUnit
 
 class QueueAlertWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
@@ -39,11 +40,12 @@ class QueueAlertWorker(context: Context, params: WorkerParameters) : Worker(cont
         if (!NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()) return Result.success()
 
         return try {
-            val snapshot = LiveProviderRepository().fetchAaahQueue()
+            val adapter = ProviderAdapterRegistry(LiveProviderRepository()).get("aaah") ?: return Result.success()
+            val snapshot = adapter.fetchQueueSnapshot() as? AaahQueueSnapshot ?: return Result.success()
             if (!snapshot.isLive) return Result.success()
             val editor = preferences.edit()
             tokens.forEach { token ->
-                val progress = snapshot.track(token)
+                val progress = adapter.trackExistingToken(snapshot, token) ?: continue
                 val key = "$ALERT_LEVEL_PREFIX$token"
                 val previousLevel = preferences.getInt(key, 0)
                 val level = when (progress.status) {
