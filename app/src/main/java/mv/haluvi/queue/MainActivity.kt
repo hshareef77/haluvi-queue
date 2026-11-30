@@ -423,7 +423,7 @@ class MainActivity : Activity() {
                     textSize = 17f
                     setTextColor(0xFF172B4D.toInt())
                     setPadding(dp(4), dp(10), dp(4), dp(10))
-                    ViewCompat.setAccessibilityLiveRegion(this, View.ACCESSIBILITY_LIVE_REGION_POLITE)
+                    ViewCompat.setAccessibilityLiveRegion(this, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE)
                     container.addView(this, matchWrap())
                 }
             if (view.text.toString() != text) view.text = text
@@ -476,7 +476,7 @@ class MainActivity : Activity() {
                     textSize = 17f
                     setTextColor(0xFF172B4D.toInt())
                     setPadding(dp(4), dp(10), dp(4), dp(10))
-                    ViewCompat.setAccessibilityLiveRegion(this, View.ACCESSIBILITY_LIVE_REGION_POLITE)
+                    ViewCompat.setAccessibilityLiveRegion(this, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE)
                     container.addView(this, matchWrap())
                 }
             if (view.text.toString() != label) view.text = label
@@ -523,7 +523,7 @@ class MainActivity : Activity() {
             textSize = 18f
             setTextColor(0xFF172B4D.toInt())
             setPadding(0, dp(10), 0, dp(8))
-            ViewCompat.setAccessibilityLiveRegion(this, View.ACCESSIBILITY_LIVE_REGION_POLITE)
+            ViewCompat.setAccessibilityLiveRegion(this, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE)
         }
         pageContent.addView(tokenStatusView, matchWrap())
         tokenUpdateView = TextView(this).apply { textSize = 15f; setPadding(0, 0, 0, dp(10)) }
