@@ -227,6 +227,9 @@ class MainActivity : Activity() {
         menuButton("Get Token", "Open an organization's official token-issue service") {
             show(Screen.Listing("Get Token", Providers.all.filter { it.hasOfficialTokenIssueLink }))
         }
+        menuButton("Track Token", "Track an existing Alif Alif Atoll Hospital token") {
+            Providers.byId("aaah")?.let { show(Screen.TokenTrack(it)) }
+        }
         menuButton("My Appointments and Tokens", "Your locally saved token trackers") { show(Screen.MyTokens) }
         menuButton("Organizations", "Hospitals, clinics, public services and directory") {
             show(Screen.Listing("Organizations", Providers.all))
