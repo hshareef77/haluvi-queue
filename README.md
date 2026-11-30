@@ -8,14 +8,17 @@ Native Kotlin Android app for accessible access to publicly published hospital d
 
 ## What this app does
 
-- Reads public provider pages over HTTPS and presents their content in native Android screens.
-- Separates published duty schedules from live queue boards.
-- Shows the source URL and the time the page was fetched.
+- Reads public provider pages and provider website JSON feeds over HTTPS, then presents them in native Android screens.
+- Provides a native date-selectable ADK doctor roster with doctor, department, and room search.
+- Provides direct live queue boards for ADK Hospital and Alif Alif Atoll Hospital.
+- Lets users save an already-issued Alif Alif Atoll Hospital token locally and track it against the hospital's exact live queue list. Queue position is never inferred by subtracting token numbers.
+- Refreshes supported live boards every 15 seconds while their screen is open, preserving the current accessibility focus.
+- Shows provider update time when supplied and the app's last fetch time.
 - Supports organization search, favorites, recent organization, and manual refresh.
 - Refuses non-HTTPS, non-allowlisted, or off-domain redirects.
 - Does not collect patient details, national ID numbers, passwords, cookies, appointment data, or medical records.
 
-The current implementation is read only. It does **not** book or cancel appointments, issue tokens, check patients in, or claim a personal queue position. Those operations need an authorized provider API or a provider-approved workflow. Queue number subtraction is never used to invent a waiting count.
+Live information retrieval and local tracking are implemented, but provider-side write operations are not. The app does **not** book or cancel appointments, issue tokens, or check patients in. The Alif Alif tracker reports a personal queue position only when that exact token appears in the hospital's published waiting-token list. Queue number subtraction is never used. Saving/removing a token changes only local app storage and never cancels a provider token.
 
 ## Public information sources
 
