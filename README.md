@@ -17,6 +17,7 @@ Native Kotlin Android app for accessible access to publicly published hospital d
 - Supports organization search, favorites, recent organization, and manual refresh.
 - Lets users enable or disable foreground live refresh and optional token status haptics.
 - Offers opt-in background alerts for saved Alif Alif Atoll Hospital tokens using on-device periodic work.
+- Provides a clearly explained link to Ungoofaaru Regional Hospital's official token-issue form; identity details are entered only on the hospital's website.
 - Refuses non-HTTPS, non-allowlisted, or off-domain redirects.
 - Does not collect patient details, national ID numbers, passwords, cookies, appointment data, or medical records.
 
@@ -31,7 +32,7 @@ Live information retrieval and local tracking are implemented, but provider-side
 | Alif Alif Atoll Hospital | [Live queue](https://aaah.gov.mv/queue) | Queue board and doctor availability published on the page | Personal token lookup may ask for an ID card; the app does not collect or submit it. |
 | Kulhudhuffushi Regional Hospital | [Consultation live queue](https://krh.gov.mv/live-queue) | Current room/doctor/token and waiting count where published | Patient portal and KFaas are not accessed. |
 | Care Trust Clinic | [Live queue](https://caretrust.mv/queue) | Room-by-room current serving number and doctor information where published | Tokens are issued at reception; online appointment requests require the clinic's account and confirmation. |
-| Ungoofaaru Regional Hospital | [Duty page](https://q.urh.gov.mv/DocDuty.aspx), [queue page](https://q.urh.gov.mv/) | Public schedule and queue information when those pages respond | Lookup by SMS/ID and token issuance remain provider-controlled. Temporary 503 responses are shown as errors, never cached as live. |
+| Ungoofaaru Regional Hospital | [Duty page](https://q.urh.gov.mv/DocDuty.aspx), [queue page](https://q.urh.gov.mv/), [official token form](https://q.urh.gov.mv/TokenPanel.aspx) | Public schedule and queue pages plus a direct link to the official token form | The form asks for ID/passport and phone number, which the user enters on the hospital's site. Haluvi Queue does not submit or receive the token request. Temporary service errors are shown as errors, never cached as live. |
 | Dr. Abdul Samad Memorial Hospital | [Duty schedule](https://asmh.gov.mv/duty-schedule) | Published duty schedule | No public appointment or queue interface was confirmed. |
 | Maldives Immigration | [Token queue](https://www.immigration.gov.mv/token-queue) | Public passport-service queue status and published wait information | The agency directs users to QueueBee to obtain and track a personal token. |
 | MIRA | [Token information](https://www.mira.gov.mv/Token) | Official directions to token service through the MIRA app or QueueBee | No public third-party token API was verified. |

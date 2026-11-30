@@ -222,6 +222,9 @@ class MainActivity : Activity() {
         menuButton("Live Queue Boards", "Public queue information from supported providers") {
             show(Screen.Listing("Live Queue Boards", Providers.all.filter { it.hasLiveQueue }))
         }
+        menuButton("Get Token", "Open an organization's official token-issue service") {
+            show(Screen.Listing("Get Token", Providers.all.filter { it.hasOfficialTokenIssueLink }))
+        }
         menuButton("My Appointments and Tokens", "Your locally saved token trackers") { show(Screen.MyTokens) }
         menuButton("Organizations", "Hospitals, clinics, public services and directory") {
             show(Screen.Listing("Organizations", Providers.all))
@@ -258,7 +261,11 @@ class MainActivity : Activity() {
                 override fun afterTextChanged(s: Editable?) = Unit
             })
         } else {
-            paragraph(if (screen.title == "Doctors on Duty") "These pages publish schedules. A roster does not confirm that a doctor is physically available now; confirm changes with the provider." else "Queue figures are shown as the provider publishes them. Haluvi Queue does not calculate a queue position from token-number subtraction.")
+            paragraph(when (screen.title) {
+                "Doctors on Duty" -> "These pages publish schedules. A roster does not confirm that a doctor is physically available now; confirm changes with the provider."
+                "Get Token" -> "These organizations link to an official token-issue form. You complete the provider's form directly; Haluvi Queue does not send the token request or receive its confirmation."
+                else -> "Queue figures are shown as the provider publishes them. Haluvi Queue does not calculate a queue position from token-number subtraction."
+            })
             screen.providers.forEach { pageContent.addView(providerButton(it), matchWrap()) }
         }
     }
@@ -279,6 +286,16 @@ class MainActivity : Activity() {
         } else {
             if (provider.hasDutySchedule) actionButton("Open Doctors on Duty") { show(Screen.SourcePage(provider, provider.dutyUrl!!)) }
             if (provider.hasLiveQueue) actionButton("Open Live Queue Information") { show(Screen.SourcePage(provider, provider.queueUrl!!)) }
+        }
+        provider.tokenIssueUrl?.let { issueUrl ->
+            actionButton("Open Official Token Issue Form") {
+                AlertDialog.Builder(this)
+                    .setTitle("Open the hospital's token form?")
+                    .setMessage("The official form asks for an ID card or passport number and phone number. You will enter those details on Ungoofaaru Regional Hospital's website; Haluvi Queue will not collect them.")
+                    .setPositiveButton("Open official form") { _, _ -> openExternal(issueUrl) }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            }
         }
         if (provider.directoryUrl != null) actionButton("Refresh Organization Information") { show(Screen.SourcePage(provider, provider.directoryUrl)) }
         actionButton(if (isFavorite(provider)) "Remove from Favorites" else "Add to Favorites") {
