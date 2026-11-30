@@ -46,8 +46,11 @@ class MainActivity : Activity() {
     private lateinit var pageContent: LinearLayout
     private lateinit var topBar: LinearLayout
     private var liveRows: LinearLayout? = null
+    private var liveLoadingView: TextView? = null
+    private var liveErrorView: TextView? = null
     private var tokenStatusView: TextView? = null
     private var tokenUpdateView: TextView? = null
+    private var tokenRefreshButton: Button? = null
     @Volatile private var adkRequestActive = false
     @Volatile private var aaahRequestActive = false
     private val liveRefresh = object : Runnable {
@@ -145,8 +148,11 @@ class MainActivity : Activity() {
         pageContent.removeAllViews()
         val title = screenTitle(currentScreen)
         liveRows = null
+        liveLoadingView = null
+        liveErrorView = null
         tokenStatusView = null
         tokenUpdateView = null
+        tokenRefreshButton = null
         if (currentScreen !is Screen.Home) {
             topBar.addView(button("Back to Main Menu") { show(Screen.Home) })
         }
@@ -389,8 +395,8 @@ class MainActivity : Activity() {
         paragraph("Live queue data from ADK Hospital's official public feeds. Token numbers are shown only as the hospital publishes them; this feed does not provide a personal queue position.")
         val checked = TextView(this).apply { text = ""; textSize = 15f; setPadding(0, dp(4), 0, dp(8)) }
         pageContent.addView(checked, matchWrap())
-        if (screen.loading && screen.snapshot == null) paragraph("Loading current token queues…")
-        if (screen.error != null) paragraph(if (screen.snapshot == null) "Unable to refresh: ${screen.error}" else "Refresh failed. The information below is the last successful response, checked at ${formatTime(screen.snapshot.fetchedAtMillis)}. ${screen.error}")
+        if (screen.loading && screen.snapshot == null) liveLoadingView = statusMessage("Loading current token queues…")
+        if (screen.error != null) liveErrorView = statusMessage(if (screen.snapshot == null) "Unable to refresh: ${screen.error}" else "Refresh failed. The information below is the last successful response, checked at ${formatTime(screen.snapshot.fetchedAtMillis)}. ${screen.error}")
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         liveRows = list
         pageContent.addView(list, matchWrap())
@@ -432,7 +438,7 @@ class MainActivity : Activity() {
         existing.filter { it !in desired }.forEach { key ->
             (0 until container.childCount).map { container.getChildAt(it) }.firstOrNull { it.tag == key }?.visibility = View.GONE
         }
-        if (desired.isEmpty()) paragraph("The provider returned no queue rows.")
+        setEmptyQueueState(container, desired.isEmpty(), "The provider returned no queue rows.")
     }
 
     private fun loadAaahQueues(provider: Provider) {
@@ -444,8 +450,8 @@ class MainActivity : Activity() {
         paragraph("Queue-room, waiting-count and estimated-wait data below comes from the hospital's own live JSON feed. Waiting time is shown only where the feed supplies it.")
         val checked = TextView(this).apply { text = ""; textSize = 15f; setPadding(0, dp(4), 0, dp(8)) }
         pageContent.addView(checked, matchWrap())
-        if (screen.loading && screen.snapshot == null) paragraph("Loading the hospital's live queue…")
-        if (screen.error != null) paragraph(if (screen.snapshot == null) "Unable to refresh: ${screen.error}" else "Refresh failed. The display below is the last successful response, checked at ${formatTime(screen.snapshot.fetchedAtMillis)}. ${screen.error}")
+        if (screen.loading && screen.snapshot == null) liveLoadingView = statusMessage("Loading the hospital's live queue…")
+        if (screen.error != null) liveErrorView = statusMessage(if (screen.snapshot == null) "Unable to refresh: ${screen.error}" else "Refresh failed. The display below is the last successful response, checked at ${formatTime(screen.snapshot.fetchedAtMillis)}. ${screen.error}")
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         liveRows = list
         pageContent.addView(list, matchWrap())
@@ -485,7 +491,7 @@ class MainActivity : Activity() {
         existing.filter { it !in desired }.forEach { key ->
             (0 until container.childCount).map { container.getChildAt(it) }.firstOrNull { it.tag == key }?.visibility = View.GONE
         }
-        if (snapshot.rooms.isEmpty()) paragraph("The provider returned no queue rooms.")
+        setEmptyQueueState(container, snapshot.rooms.isEmpty(), "The provider returned no queue rooms.")
     }
 
     private fun drawTokenTrack(screen: Screen.TokenTrack) {
@@ -529,7 +535,8 @@ class MainActivity : Activity() {
         tokenUpdateView = TextView(this).apply { textSize = 15f; setPadding(0, 0, 0, dp(10)) }
         pageContent.addView(tokenUpdateView, matchWrap())
         updateTokenTrackerScreen(screen)
-        actionButton(if (screen.loading) "Refreshing…" else "Refresh Now") { refreshAaahToken(screen.provider, screen.token) }
+        tokenRefreshButton = button(if (screen.loading) "Refreshing…" else "Refresh Now") { refreshAaahToken(screen.provider, screen.token) }
+        pageContent.addView(tokenRefreshButton, matchWrap().apply { bottomMargin = dp(8) })
         actionButton("Remove saved token from this phone") {
             AlertDialog.Builder(this)
                 .setTitle("Remove local token record?")
@@ -712,6 +719,28 @@ class MainActivity : Activity() {
 
     private fun formatTime(time: Long): String = SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault()).format(Date(time))
 
+    private fun statusMessage(text: String): TextView = TextView(this).apply {
+        this.text = text
+        textSize = 17f
+        setTextColor(0xFF172B4D.toInt())
+        setPadding(dp(2), dp(6), dp(2), dp(10))
+        pageContent.addView(this, matchWrap())
+    }
+
+    private fun setEmptyQueueState(container: LinearLayout, show: Boolean, message: String) {
+        val empty = (0 until container.childCount).map { container.getChildAt(it) }
+            .firstOrNull { it.tag == EMPTY_QUEUE_TAG } as? TextView
+            ?: TextView(this).apply {
+                tag = EMPTY_QUEUE_TAG
+                textSize = 17f
+                setTextColor(0xFF172B4D.toInt())
+                setPadding(dp(4), dp(10), dp(4), dp(10))
+                container.addView(this, matchWrap())
+            }
+        empty.text = message
+        empty.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
     private fun providerFor(screen: Screen): Provider = when (screen) {
         is Screen.AdkDuty -> screen.provider
         is Screen.AdkQueues -> screen.provider
@@ -739,6 +768,8 @@ class MainActivity : Activity() {
                     val old = currentScreen
                     if (old is Screen.AdkQueues && old.provider.id == provider.id) {
                         currentScreen = old.copy(snapshot = result, error = null, loading = false)
+                        liveLoadingView?.visibility = View.GONE
+                        liveErrorView?.visibility = View.GONE
                         val container = liveRows
                         val checked = pageContent.getChildAt(1) as? TextView
                         if (container != null && checked != null) renderAdkQueueRows(container, result, checked)
@@ -769,6 +800,8 @@ class MainActivity : Activity() {
                     when (old) {
                         is Screen.AaahQueues -> if (old.provider.id == provider.id) {
                             currentScreen = old.copy(snapshot = result, error = null, loading = false)
+                            liveLoadingView?.visibility = View.GONE
+                            liveErrorView?.visibility = View.GONE
                             val container = liveRows
                             val checked = pageContent.getChildAt(1) as? TextView
                             if (container != null && checked != null) renderAaahQueueRows(container, result, checked)
@@ -777,6 +810,8 @@ class MainActivity : Activity() {
                             val progress = result.track(old.token)
                             currentScreen = old.copy(snapshot = result, progress = progress, error = null, loading = false)
                             updateTokenTrackerScreen(currentScreen as Screen.TokenTrack)
+                            tokenRefreshButton?.text = "Refresh Now"
+                            tokenRefreshButton?.isEnabled = true
                         }
                         else -> Unit
                     }
@@ -793,6 +828,8 @@ class MainActivity : Activity() {
                         is Screen.TokenTrack -> if (old.provider.id == provider.id && old.token != null) {
                             currentScreen = old.copy(error = friendlyNetworkError(error), loading = false)
                             updateTokenTrackerScreen(currentScreen as Screen.TokenTrack)
+                            tokenRefreshButton?.text = "Refresh Now"
+                            tokenRefreshButton?.isEnabled = true
                         }
                         else -> Unit
                     }
@@ -826,5 +863,8 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
     private fun matchWrap() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 
-    companion object { private const val LIVE_REFRESH_MS = 15_000L }
+    companion object {
+        private const val LIVE_REFRESH_MS = 15_000L
+        private const val EMPTY_QUEUE_TAG = "haluvi-queue-empty-state"
+    }
 }
