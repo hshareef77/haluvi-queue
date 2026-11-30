@@ -16,6 +16,7 @@ Native Kotlin Android app for accessible access to publicly published hospital d
 - Shows provider update time when supplied and the app's last fetch time.
 - Supports organization search, favorites, recent organization, and manual refresh.
 - Lets users enable or disable foreground live refresh and optional token status haptics.
+- Offers opt-in background alerts for saved Alif Alif Atoll Hospital tokens using on-device periodic work.
 - Refuses non-HTTPS, non-allowlisted, or off-domain redirects.
 - Does not collect patient details, national ID numbers, passwords, cookies, appointment data, or medical records.
 

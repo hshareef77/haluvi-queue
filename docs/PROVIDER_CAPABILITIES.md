@@ -46,12 +46,15 @@ Sources: [QueueBee product site](https://www.queuebee.com.my/), [QueueBee mobile
 - `PublicServiceRepository` fetches configured HTTPS pages; `LiveProviderRepository` fetches the reviewed ADK and AAAH same-origin JSON GET feeds. It uses host allowlists, rejects redirects, caps JSON at 1 MB, uses bounded timeouts, and sends no cookies or form fields.
 - The ADK roster supports date selection and local search. Its schedule time is presented as a published shift, not confirmed physical availability.
 - ADK and AAAH queue screens refresh every 15 seconds while open when the user's automatic-refresh setting is enabled. Updates change existing text nodes in place to avoid moving TalkBack focus. Live network polling stops when the screen is no longer visible. Token status haptics are optional and off by default.
+- Optional background alerts for locally saved AAAH tokens use Android WorkManager, direct device-to-provider HTTPS reads, and a 15-minute minimum periodic interval. The first check can alert when a saved token is already next or being served; later alerts only fire when the provider's exact queue feed changes that status. Android may delay or defer these checks, especially under battery restrictions or without network. Android 13 and newer requires the user's notification permission. This is best-effort background polling, not provider push delivery or an instant-alert guarantee.
 - AAAH tracker stores only the normalized token number in local preferences. It can track multiple local token entries. The position is calculated from the provider's exact queue array; missing tokens show “not listed,” never a guessed position. The tracker stops short of the provider's separate ID-card lookup and does not issue or check in tokens.
 - The native screens show provider source/update time where available and the local fetch time. A feed is marked stale when its source timestamp is old; stale information is not labelled live.
 - Other provider pages remain native read-only text extraction or official links. No appointment form, check-in, or token issue operation is exposed as working functionality.
 - On failure, only the last successful in-memory response can be shown, clearly marked as potentially out of date. Cached data is never labelled live.
-- There is no token-number subtraction, guessed write endpoint, unattended form submission, CAPTCHA/OTP bypass, or background scraping. Periodic GET polling only runs while the user is viewing the queue screen. Background alerts are unavailable without provider push support.
+- There is no token-number subtraction, guessed write endpoint, unattended form submission, or CAPTCHA/OTP bypass. Foreground queue polling and optional background token checks use provider GET feeds only.
 - Websites can change their structure. Each provider adapter needs validation against provider-owned documentation before expanding beyond read-only pages.
+
+Android behavior references: [WorkManager periodic work timing](https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work) and [Android 13 notification permission](https://developer.android.com/develop/ui/views/notifications/notification-permission).
 
 ## Authorization needed for future features
 

@@ -3,6 +3,9 @@ package mv.haluvi.queue
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -31,6 +34,7 @@ import mv.haluvi.queue.data.AaahTokenProgress
 import mv.haluvi.queue.data.TokenProgressStatus
 import mv.haluvi.queue.data.normalizeAaahToken
 import mv.haluvi.queue.data.track
+import mv.haluvi.queue.worker.QueueAlertWorker
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -85,6 +89,14 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val token = intent.getStringExtra(EXTRA_TRACK_TOKEN)?.normalizeAaahToken()
+        val aaah = Providers.byId("aaah")
+        if (!token.isNullOrBlank() && aaah != null && token in savedAaahTokens()) {
+            currentScreen = Screen.TokenTrack(aaah, token = token, loading = true)
+            render()
+            refreshAaahToken(aaah, token)
+            return
+        }
         render()
     }
 
@@ -97,6 +109,15 @@ class MainActivity : Activity() {
     override fun onPause() {
         mainHandler.removeCallbacks(liveRefresh)
         super.onPause()
+    }
+
+    @Deprecated("Use the system permission flow")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_NOTIFICATIONS) return
+        val allowed = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+        setBackgroundNotifications(allowed)
+        show(Screen.Settings)
     }
 
     @Deprecated("Required by the shared Haluvi updater SDK")
@@ -651,7 +672,21 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, checked -> preferences.edit().putBoolean("token_haptics", checked).apply() }
         }
         pageContent.addView(haptics, matchWrap().apply { bottomMargin = dp(12) })
-        paragraph("Supported queue screens refresh every 15 seconds while open when automatic refresh is enabled. TalkBack receives polite live updates without moving focus. Background alerts are unavailable because these providers do not publish a push notification service for Haluvi Queue.")
+        val background = Switch(this).apply {
+            text = "Background alerts for my Alif Alif Atoll Hospital tokens"
+            textSize = 17f
+            contentDescription = text
+            isChecked = preferences.getBoolean("background_notifications", false)
+            setOnCheckedChangeListener { _, checked ->
+                if (checked && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+                } else {
+                    setBackgroundNotifications(checked)
+                }
+            }
+        }
+        pageContent.addView(background, matchWrap().apply { bottomMargin = dp(12) })
+        paragraph("Live queue screens refresh every 15 seconds while open. Background alerts check no more often than every 15 minutes, and Android may delay them for battery or network conditions. Alerts only cover saved Alif Alif Atoll Hospital tokens. TalkBack updates remain polite and do not move focus.")
         actionButton("Check for Updates") { updater.check(true) }
         actionButton("About Haluvi Queue") { show(Screen.About) }
         actionButton("Favorite Organizations") { show(Screen.Favorites) }
@@ -885,6 +920,7 @@ class MainActivity : Activity() {
         val values = savedAaahTokens().toMutableSet()
         values.add(token)
         preferences.edit().putStringSet("aaah_tokens", values).apply()
+        updateBackgroundAlertSchedule(values)
     }
 
     private fun savedAaahTokens(): List<String> = preferences.getStringSet("aaah_tokens", emptySet())
@@ -893,7 +929,17 @@ class MainActivity : Activity() {
     private fun removeAaahToken(token: String) {
         val values = savedAaahTokens().toMutableSet()
         values.remove(token)
-        preferences.edit().putStringSet("aaah_tokens", values).apply()
+        preferences.edit().remove("aaah_alert_level_$token").putStringSet("aaah_tokens", values).apply()
+        updateBackgroundAlertSchedule(values)
+    }
+
+    private fun setBackgroundNotifications(enabled: Boolean) {
+        preferences.edit().putBoolean("background_notifications", enabled).apply()
+        updateBackgroundAlertSchedule(savedAaahTokens().toSet())
+    }
+
+    private fun updateBackgroundAlertSchedule(tokens: Set<String>) {
+        QueueAlertWorker.updateSchedule(this, preferences.getBoolean("background_notifications", false), tokens)
     }
 
     private fun friendlyNetworkError(error: Exception): String = when (error) {
@@ -907,5 +953,7 @@ class MainActivity : Activity() {
     companion object {
         private const val LIVE_REFRESH_MS = 15_000L
         private const val EMPTY_QUEUE_TAG = "haluvi-queue-empty-state"
+        private const val REQUEST_NOTIFICATIONS = 412
+        const val EXTRA_TRACK_TOKEN = "mv.haluvi.queue.EXTRA_TRACK_TOKEN"
     }
 }
