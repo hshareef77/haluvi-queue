@@ -43,6 +43,7 @@ Sources: [QueueBee product site](https://www.queuebee.com.my/), [QueueBee mobile
 
 ## Current native data access and tracking design
 
+- Provider adapters declare their supported capabilities, authentication requirement, and foreground/background refresh intervals. The registry currently supplies separate ADK and AAAH adapters. Appointment booking, provider token issuance, and check-in remain false for both adapters; the URH token form is opened externally and is not treated as an in-app issuance integration.
 - `PublicServiceRepository` fetches configured HTTPS pages; `LiveProviderRepository` fetches the reviewed ADK and AAAH same-origin JSON GET feeds. It uses host allowlists, rejects redirects, caps JSON at 1 MB, uses bounded timeouts, and sends no cookies or form fields.
 - The ADK roster supports date selection and local search. Its schedule time is presented as a published shift, not confirmed physical availability.
 - ADK and AAAH queue screens refresh every 15 seconds while open when the user's automatic-refresh setting is enabled. Updates change existing text nodes in place to avoid moving TalkBack focus. Live network polling stops when the screen is no longer visible. Token status haptics are optional and off by default.

@@ -44,7 +44,7 @@ class QueueAlertWorker(context: Context, params: WorkerParameters) : Worker(cont
             val snapshot = adapter.fetchQueueSnapshot() as? AaahQueueSnapshot ?: return Result.success()
             if (!snapshot.isLive) return Result.success()
             val editor = preferences.edit()
-            tokens.forEach { token ->
+            for (token in tokens) {
                 val progress = adapter.trackExistingToken(snapshot, token) ?: continue
                 val key = "$ALERT_LEVEL_PREFIX$token"
                 val previousLevel = preferences.getInt(key, 0)
