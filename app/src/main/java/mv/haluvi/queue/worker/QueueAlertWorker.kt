@@ -44,6 +44,8 @@ class QueueAlertWorker(context: Context, params: WorkerParameters) : Worker(cont
             val snapshot = adapter.fetchQueueSnapshot() as? AaahQueueSnapshot ?: return Result.success()
             if (!snapshot.isLive) return Result.success()
             val editor = preferences.edit()
+            val recentlyCheckedInForeground = System.currentTimeMillis() -
+                preferences.getLong(KEY_FOREGROUND_CHECK_AT, 0L) < FOREGROUND_DUPLICATE_WINDOW_MS
             for (token in tokens) {
                 val progress = adapter.trackExistingToken(snapshot, token) ?: continue
                 val key = "$ALERT_LEVEL_PREFIX$token"
@@ -53,10 +55,10 @@ class QueueAlertWorker(context: Context, params: WorkerParameters) : Worker(cont
                     TokenProgressStatus.NOW_SERVING -> 2
                     else -> 0
                 }
-                if (level > previousLevel) {
+                if (level > previousLevel && !recentlyCheckedInForeground) {
                     postStatusNotification(token, progress.status)
-                    editor.putInt(key, level)
                 }
+                if (level > previousLevel) editor.putInt(key, level)
             }
             editor.apply()
             Result.success()
@@ -105,8 +107,10 @@ class QueueAlertWorker(context: Context, params: WorkerParameters) : Worker(cont
         private const val KEY_ENABLED = "background_notifications"
         private const val KEY_TOKENS = "aaah_tokens"
         private const val ALERT_LEVEL_PREFIX = "aaah_alert_level_"
+        private const val KEY_FOREGROUND_CHECK_AT = "aaah_foreground_check_at"
         private const val CHANNEL_ID = "queue_token_updates"
         private const val UNIQUE_WORK = "haluvi_queue_aaah_token_updates"
+        private const val FOREGROUND_DUPLICATE_WINDOW_MS = 120_000L
         fun updateSchedule(context: Context, enabled: Boolean, tokens: Set<String>) {
             val manager = WorkManager.getInstance(context)
             if (!enabled || tokens.isEmpty()) {

@@ -898,6 +898,7 @@ class MainActivity : Activity() {
                     ?: error("The hospital queue adapter returned an unsupported response.")
                 runOnUiThread {
                     aaahRequestActive = false
+                    preferences.edit().putLong("aaah_foreground_check_at", System.currentTimeMillis()).apply()
                     val old = currentScreen
                     when (old) {
                         is Screen.AaahQueues -> if (old.provider.id == provider.id) {
