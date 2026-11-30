@@ -16,6 +16,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import mv.haluvi.queue.data.Provider
@@ -51,6 +52,7 @@ class MainActivity : Activity() {
     private var tokenStatusView: TextView? = null
     private var tokenUpdateView: TextView? = null
     private var tokenRefreshButton: Button? = null
+    private var lastTokenAnnouncement: String? = null
     @Volatile private var adkRequestActive = false
     @Volatile private var aaahRequestActive = false
     private val liveRefresh = object : Runnable {
@@ -76,6 +78,7 @@ class MainActivity : Activity() {
         data class AaahQueues(val provider: Provider, val snapshot: AaahQueueSnapshot? = null, val error: String? = null, val loading: Boolean = false) : Screen()
         data class TokenTrack(val provider: Provider, val token: String? = null, val progress: AaahTokenProgress? = null, val snapshot: AaahQueueSnapshot? = null, val error: String? = null, val loading: Boolean = false) : Screen()
         data object MyTokens : Screen()
+        data object Settings : Screen()
         data object Favorites : Screen()
         data object About : Screen()
     }
@@ -106,7 +109,7 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         when (currentScreen) {
             Screen.Home -> android.widget.Toast.makeText(this, "You are at the main menu.", android.widget.Toast.LENGTH_SHORT).show()
-            is Screen.Listing, is Screen.MyTokens, Screen.Favorites, Screen.About -> show(Screen.Home)
+            is Screen.Listing, is Screen.MyTokens, Screen.Settings, Screen.Favorites, Screen.About -> show(Screen.Home)
             is Screen.ProviderInfo -> show(Screen.Listing("Organizations", Providers.all))
             is Screen.SourcePage -> {
                 val provider = (currentScreen as Screen.SourcePage).provider
@@ -153,6 +156,7 @@ class MainActivity : Activity() {
         tokenStatusView = null
         tokenUpdateView = null
         tokenRefreshButton = null
+        lastTokenAnnouncement = null
         if (currentScreen !is Screen.Home) {
             topBar.addView(button("Back to Main Menu") { show(Screen.Home) })
         }
@@ -175,6 +179,7 @@ class MainActivity : Activity() {
             is Screen.AaahQueues -> drawAaahQueues(screen)
             is Screen.TokenTrack -> drawTokenTrack(screen)
             Screen.MyTokens -> drawMyTokens()
+            Screen.Settings -> drawSettings()
             Screen.Favorites -> drawFavorites()
             Screen.About -> drawAbout()
         }
@@ -201,7 +206,7 @@ class MainActivity : Activity() {
             show(Screen.Listing("Organizations", Providers.all))
         }
         menuButton("Favorite Organizations", "Your saved organizations") { show(Screen.Favorites) }
-        menuButton("Settings and About", "Update and app information") { show(Screen.About) }
+        menuButton("Settings", "Live refresh, haptic feedback and app information") { show(Screen.Settings) }
         paragraph("Live native queue tracking is available for supported providers. Appointments, provider token issuance and check-in are only shown when an authorized service is available.")
     }
 
@@ -560,7 +565,12 @@ class MainActivity : Activity() {
             else -> tokenProgressMessage(progress)
         }
         if (status.text.toString() != text) {
+            val previous = lastTokenAnnouncement
             status.text = text
+            lastTokenAnnouncement = text
+            if (previous != null && preferences.getBoolean("token_haptics", false)) {
+                status.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+            }
         }
         tokenUpdateView?.text = when {
             screen.snapshot == null -> "Source: Alif Alif Atoll Hospital public queue feed."
@@ -616,6 +626,35 @@ class MainActivity : Activity() {
         paragraph("The live ADK and Alif Alif Atoll Hospital feeds are read directly from their official websites. Saved token numbers remain on this phone. Haluvi Queue does not send bookings, issue provider tokens, check in patients or upload identity and medical information.")
         paragraph("Information displayed here may be delayed or unavailable. A published duty schedule is not confirmation of current attendance. Always follow urgent instructions from the hospital.")
         actionButton("Check for Updates") { updater.check(true) }
+        actionButton("Back to Main Menu") { show(Screen.Home) }
+    }
+
+    private fun drawSettings() {
+        sectionHeading("Live queue updates")
+        val automatic = Switch(this).apply {
+            text = "Automatic refresh while a live queue screen is open"
+            textSize = 17f
+            contentDescription = text
+            isChecked = preferences.getBoolean("automatic_refresh", true)
+            setOnCheckedChangeListener { _, checked ->
+                preferences.edit().putBoolean("automatic_refresh", checked).apply()
+                if (checked) startLiveRefreshIfNeeded() else mainHandler.removeCallbacks(liveRefresh)
+            }
+        }
+        pageContent.addView(automatic, matchWrap().apply { bottomMargin = dp(12) })
+
+        val haptics = Switch(this).apply {
+            text = "Vibrate briefly when my tracked token status changes"
+            textSize = 17f
+            contentDescription = text
+            isChecked = preferences.getBoolean("token_haptics", false)
+            setOnCheckedChangeListener { _, checked -> preferences.edit().putBoolean("token_haptics", checked).apply() }
+        }
+        pageContent.addView(haptics, matchWrap().apply { bottomMargin = dp(12) })
+        paragraph("Supported queue screens refresh every 15 seconds while open when automatic refresh is enabled. TalkBack receives polite live updates without moving focus. Background alerts are unavailable because these providers do not publish a push notification service for Haluvi Queue.")
+        actionButton("Check for Updates") { updater.check(true) }
+        actionButton("About Haluvi Queue") { show(Screen.About) }
+        actionButton("Favorite Organizations") { show(Screen.Favorites) }
         actionButton("Back to Main Menu") { show(Screen.Home) }
     }
 
@@ -713,6 +752,7 @@ class MainActivity : Activity() {
         is Screen.AaahQueues -> "Live Queues · ${screen.provider.name}"
         is Screen.TokenTrack -> "Track Token · ${screen.provider.name}"
         Screen.MyTokens -> "My Appointments and Tokens"
+        Screen.Settings -> "Settings"
         Screen.Favorites -> "Favorite Organizations"
         Screen.About -> "Settings and About"
     }
@@ -751,6 +791,7 @@ class MainActivity : Activity() {
 
     private fun startLiveRefreshIfNeeded() {
         mainHandler.removeCallbacks(liveRefresh)
+        if (!preferences.getBoolean("automatic_refresh", true)) return
         if (currentScreen is Screen.AdkQueues || currentScreen is Screen.AaahQueues ||
             (currentScreen is Screen.TokenTrack && (currentScreen as Screen.TokenTrack).token != null)) {
             mainHandler.postDelayed(liveRefresh, LIVE_REFRESH_MS)

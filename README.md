@@ -15,6 +15,7 @@ Native Kotlin Android app for accessible access to publicly published hospital d
 - Refreshes supported live boards every 15 seconds while their screen is open, preserving the current accessibility focus.
 - Shows provider update time when supplied and the app's last fetch time.
 - Supports organization search, favorites, recent organization, and manual refresh.
+- Lets users enable or disable foreground live refresh and optional token status haptics.
 - Refuses non-HTTPS, non-allowlisted, or off-domain redirects.
 - Does not collect patient details, national ID numbers, passwords, cookies, appointment data, or medical records.
 
