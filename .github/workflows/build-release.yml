@@ -45,7 +45,7 @@ jobs:
           PLAY_STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
           PLAY_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
           PLAY_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
-          EXPECTED_APK_SHA256: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
+          EXPECTED_APK_SHA256: 99E8066F43B33836E471134AE3C64E8D2B8A7E4AD16484CEA5DD2D30392D087F # Public SHA-256 pin for this repository's permanent APK key
           EXPECTED_PLAY_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           REQUESTED_FORMAT: ${{ inputs.format }}
           RELEASE_VERSION_CODE: ${{ steps.version.outputs['version-code'] }}
