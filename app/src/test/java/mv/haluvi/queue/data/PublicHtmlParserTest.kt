@@ -32,6 +32,8 @@ class PublicHtmlParserTest {
         assertFalse(Providers.byId("igmh")!!.hasLiveQueue)
         assertFalse(Providers.byId("nah")!!.hasDutySchedule)
         assertTrue(Providers.byId("nah")!!.limitations.contains("demonstration/testing"))
+        assertFalse(Providers.byId("mira")!!.hasLiveQueue)
+        assertTrue(Providers.byId("bml")!!.limitations.contains("no longer issues QueueBee tokens"))
     }
 
     @Test
