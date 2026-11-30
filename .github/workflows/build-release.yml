@@ -32,8 +32,8 @@ jobs:
         id: version
         uses: hshareef77/haluvi-app-updates/.github/actions/allocate-android-version-code@f722f2bdb9bc9a8608fc1408564077cb5690b43d
         with:
-          package-name: mv.studio.accessible
-          minimum-version-code: '20'
+          package-name: mv.haluvi.queue
+          minimum-version-code: '1'
           github-token: ${{ github.token }}
       - name: Restore selected release signing key
         env:
@@ -45,7 +45,7 @@ jobs:
           PLAY_STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
           PLAY_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
           PLAY_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
-          EXPECTED_APK_SHA256: ${{ vars.ANDROID_SIGNING_CERT_SHA256 || '8E80AB36333CAFECA4908BD7A4CCF682F8D9DCEC2758D72C2B2E37826421745E' }}
+          EXPECTED_APK_SHA256: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
           EXPECTED_PLAY_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           REQUESTED_FORMAT: ${{ inputs.format }}
           RELEASE_VERSION_CODE: ${{ steps.version.outputs['version-code'] }}
